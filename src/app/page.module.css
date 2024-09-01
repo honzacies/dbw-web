@@ -1,0 +1,603 @@
+@keyframes textAnimation {
+  0% {
+    background-position: 0 50%
+  }
+
+  to {
+    background-position: 100% 50%
+  }
+}
+
+.availableQualities::-webkit-scrollbar {
+  width: 0px !important;
+}
+
+.main {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  max-width: 80%;
+  transform: translate(-50%, -50%);
+}
+
+.mainTitle {
+  font-size: 30px;
+  user-select: none;
+}
+
+.mainTitleBlurred {
+  position: absolute;
+  width: 100%;
+  left: 50%;
+  transform: translate(-50%);
+  filter: blur(40px) !important;
+  top: 0;
+}
+
+.mainTitle h1 {
+  top: 0;
+  filter: blur(0px);
+  z-index: 1;
+  left: 0;
+  transform: translate(0);
+  color: #6c48c6;
+}
+
+.undertitle {
+  user-select: none;
+}
+
+.undertitle h2 {
+  text-align: center;
+  font-size: 20px;
+  font-weight: 400;
+  color: #ffffff80;
+}
+
+.undertitle p {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 400;
+  color: #ffffff80;
+}
+
+.linkInput input {
+  width: 100%;
+  padding: 10px 20px;
+  background: #6c48c63a;
+  border: 1px solid #6c48c677;
+  font-family: "Noto Sans Mono", sans-serif;
+  border-radius: 16px;
+  font-size: 15px;
+  cursor: pointer;
+  margin-top: 20px;
+  color: white;
+}
+
+.linkInput input:focus {
+  outline: 0px solid #6c48c677;
+  background: #6c48c677;
+}
+
+.menuButtons {
+  margin-top: 10px;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+}
+
+.menuButton {
+  padding: 10px 20px;
+  background: #6c48c63a;
+  cursor: pointer;
+  border: 1px solid #6c48c677;
+  border-radius: 8px;
+  color: #ffffff80;
+}
+
+.menuButton:hover {
+  background: #6c48c677;
+  color: white;
+}
+
+.linkInput p {
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: bold;
+  color: #ffffff80;
+  text-align: center;
+  max-width: 80%;
+}
+
+.noteText {
+  margin-top: 10px;
+  font-size: 11px;
+  font-weight: 400;
+  text-align: center;
+  color: #ffffff80;
+  user-select: none;
+}
+
+.linkInput input[disabled] {
+  pointer-events: none;
+}
+
+.notifSectionBg {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 1;
+  backdrop-filter: blur(24px);
+  width: 100vw;
+  height: 100vh;
+  background: #04040a;
+}
+
+.hidden {
+  display: none;
+}
+
+.notifSection {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  max-width: 80%;
+  font-family: "Noto Sans Mono", sans-serif;
+}
+
+.aboutSection {
+  padding: 20px 10px;
+  background: rgba(0, 0, 0, 0.425);
+  border: 1px solid #1e1e1e;
+  border-radius: 8px;
+  width: 600px;
+  height: 700px;
+  box-shadow: 0 0 200px 10px #101010;
+}
+
+.aboutSectionTop {
+  position: relative;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-content: center;
+  background: transparent;
+  width: 100%;
+  height: 40px;
+  border-top-left-radius: 8px;
+  border-top-right-radius: 8px;
+  padding: 0px 10px;
+  user-select: none;
+}
+
+.aboutSectionContent {
+  position: relative;
+  background: transparent;
+  width: 100%;
+  padding: 0 10px;
+  user-select: none;
+  height: 550px;
+  overflow-y: scroll;
+}
+
+.aboutSectionLink:hover {
+  font-weight: bold;
+}
+
+.aboutSectionAuthorTag {
+  animation: textAnimation 2s ease-in-out infinite alternate;
+  background: linear-gradient(90deg, #00ff4c 20%, #00aef3);
+  background-size: 500% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-weight: normal;
+}
+
+.aboutSectionAuthorTag:hover {
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.aboutSectionContent a {
+  width: max-content
+}
+
+.aboutSectionButtons {
+  position: relative;
+  height: 90px;
+  background: transparent;
+  padding: 0 10px;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+}
+
+.selectQuality {
+  padding: 20px 20px;
+  background: #6c48c63a;
+  border: 1px solid #6c48c677;
+  border-radius: 8px;
+  width: 600px;
+  max-height: 800px;
+  font-family: '__Inter_36bd41', '__Inter_Fallback_36bd41';
+  overflow: hidden scroll;
+  box-shadow: 0 0 13px 7px #6c48c63a;
+}
+
+.selectQualityMetadata {
+  display: flex;
+  flex-direction: row;
+  gap: 20px;
+  align-items: flex-start;
+  font-family: '__Inter_36bd41', '__Inter_Fallback_36bd41';
+}
+
+.selectQualityMetadataImage img {
+  width: 250px;
+  border-radius: 12px;
+}
+
+.selectQualityUnderContent {
+  padding-top: 10px;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+}
+
+.selectQualityUnderContent button {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  font-family: '__Inter_36bd41', '__Inter_Fallback_36bd41';
+  padding: 10px 20px;
+  background: #6c48c63a;
+  cursor: pointer;
+  border: 1px solid #6c48c677;
+  border-radius: 8px;
+  color: #ffffff80;
+  display: flex;
+  flex-direction: row;
+  gap: 5px;
+}
+
+.qualitySelector {
+  padding: 5px 20px;
+  max-width: 250px;
+  min-width: 210px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  background: rgba(0, 0, 0, 0.5);
+  font-family: '__Inter_36bd41', '__Inter_Fallback_36bd41';
+}
+
+.qualityOption:hover {
+  cursor: pointer;
+  background: #1b1b1b;
+}
+
+.qualitySelector:hover {
+  cursor: pointer;
+}
+
+.availableQualities {
+  margin-top: 10px;
+  width: 210px;
+  padding: 10px 0px;
+  border: 1px solid #1e1e1e;
+  border-radius: 16px;
+  background: #050505;
+  max-height: 300px;
+  overflow-y: scroll;
+  display: none;
+  font-family: '__Inter_36bd41', '__Inter_Fallback_36bd41';
+  position: fixed;
+}
+
+.qualityOption p {
+  margin-left: 20px;
+}
+
+.qualitySelector svg {
+  margin-left: 10px;
+  margin-top: 2px;
+}
+
+.selectQualityCloseButton {
+  position: absolute;
+  right: 20px;
+}
+
+.selectQualityCloseButton svg>g {
+  fill: #ffffff80
+}
+
+.selectQualityCloseButton svg:hover {
+  cursor: pointer;
+}
+
+.selectQualityCloseButton svg:hover g {
+  fill: white;
+}
+
+.selectQualityCloseButton[dark] svg>g {
+  fill: #00000080
+}
+
+.selectQualityCloseButton[dark] svg:hover g {
+  fill: black;
+}
+
+.downloadError {
+  background: rgba(0, 0, 0, 0.425);
+  border: 1px solid #1e1e1e;
+  border-radius: 16px;
+  padding: 20px;
+  width: 400px;
+}
+
+.downloadErrorImage {
+  width: 150px;
+  height: 150px;
+}
+
+.downloadErrorImage img {
+  width: 150px;
+  height: 150px;
+}
+
+.downloadErrorTitle p {
+  color: #ffffff80;
+  line-height: 1.5;
+  font-size: 14px;
+}
+
+.downloadError button {
+  position: relative;
+  width: 100%;
+  padding: 5px 0px;
+  font-family: "Noto Sans Mono", sans-serif;
+  background: white;
+  color: black;
+  font-size: 14px;
+  margin-top: 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.loadingRing {
+  border: 6px solid #151515;
+  border-top: 6px solid white;
+  border-radius: 50%;
+  width: 50px;
+  height: 50px;
+  animation: spin 1s linear infinite;
+}
+
+@keyframes spin {
+  0% {
+    transform: rotate(0deg);
+  }
+
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+.selectQualityBackgroundDiv {
+  top: -20px;
+  left: -20px;
+  position: relative;
+  width: calc(100% + 40px);
+  height: calc(100% + 40px);
+  opacity: 50%;
+}
+
+.selectQualityContentDiv {
+  width: calc(100% - 40px);
+}
+
+.downloadBar {
+  height: 5px;
+  border-radius: 2px;
+  width: 100%;
+  position: relative;
+}
+
+.downloadProgress {
+  height: 5px;
+  border-radius: 2px;
+  position: absolute;
+  top: 0;
+}
+
+.settingsQualitySelector[selected] {
+  color: white !important;
+}
+
+.settingsQualitySelector:hover {
+  font-weight: bold;
+}
+
+.extensionSelectionLabel:hover {
+  font-weight: bold !important;
+}
+
+.extensionSelectionStrong {
+  font-weight: normal;
+}
+
+.extensionSelectionLabel:hover>.extensionSelectionStrong {
+  font-weight: bold !important;
+}
+
+.selectQualityAlbumTracks {
+  width: 100%;
+  max-height: 300px;
+  overflow-y: scroll;
+}
+
+.selectQualityAlbumTrack {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 5px 10px;
+  border-radius: 4px;
+}
+
+.selectQualityAlbumTrack h1 {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.selectQualityAlbumTrack p {
+  font-size: 14px;
+}
+
+.qualitySelectorMetadataContainer {
+  opacity: 1;
+  margin: auto 0;
+}
+
+.selectQualityAlbumTrack:hover {
+  cursor: pointer;
+  background: #ffffff60
+}
+
+.spotifyTosNote:hover {
+  color: #1DB954 !important;
+}
+
+@media (max-width: 750px) {
+  .main {
+    max-width: 100%;
+  }
+
+  .mainTitle {
+    font-size: 16px;
+  }
+
+  .mainTitleBlurred {
+    font-size: 14px;
+  }
+
+  .undertitle h2 {
+    font-size: 16px !important;
+  }
+
+  .linkInput input {
+    margin-top: 10px;
+  }
+
+  .noteText p {
+    font-size: 12px;
+  }
+
+  .notifSection {
+    max-width: 100%;
+  }
+
+  .aboutSection {
+    width: 100vw !important;
+    height: 100vh !important;
+  }
+
+  .aboutSectionContent {
+    height: 88%;
+  }
+
+  .selectQuality {
+    width: 100vw !important;
+    display: flex;
+    flex-direction: column;
+    height: 100vh !important;
+    max-height: unset;
+    align-items: center;
+    padding: 0;
+    overflow-y: scroll;
+  }
+
+  .selectQualityContentDiv {
+    width: 100%;
+  }
+
+  .selectQualityContentDiv>.selectQualityCloseButton {
+    right: 20px;
+    top: 20px;
+  }
+
+  .selectQualityMetadata {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    align-items: flex-start;
+  }
+
+  .selectQualityMetadataImage {
+    width: 100%;
+  }
+
+  .selectQualityMetadataImage img {
+    width: 100%;
+    height: 100%;
+    border-radius: 0;
+  }
+
+  .qualitySelectorMetadataContainer {
+    margin-left: 20px;
+  }
+
+  .qualitySelectorMetadataContainer h3 {
+    max-width: calc(100% - 20px);
+  }
+
+  .selectQualityUnderContent {
+    padding: 0 20px;
+  }
+
+  .availableQualities {
+    background: rgba(0, 0, 0, 0.3);
+    margin-left: 20px;
+    overflow-y: scroll;
+  }
+
+  .selectQualityCloseButton svg {
+    background: #00000080;
+    border-radius: 8px;
+  }
+
+  .selectQualityLyrics {
+    padding: 20px;
+  }
+}
+
+.selectQuality::-webkit-scrollbar {
+  width: 0px;
+}
+
+.aboutSectionSVG>svg>g {
+  fill: white;
+}
+
+.dropDown {
+  background: #1d1d1d;
+  border-radius: 8px;
+  border: 1px solid #252525;
+  position: absolute;
+  display: none;
+  top: 70px;
+  margin-left: -10px;
+  padding: 10px;
+}
+
+.aboutSectionSVG:hover .dropDown {
+  display: block;
+}
