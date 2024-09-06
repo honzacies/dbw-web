@@ -25,29 +25,6 @@ export class Main extends React.Component {
     return result;
   }
 
-  componentDidMount() {
-    function getCookie(name) {
-      if (document.cookie.includes(name)) {
-        return document.cookie.split(";").filter(cookie => cookie.includes(name))[0].split("=")[1]
-      } else {
-        return undefined
-      }
-    }
-
-    if (getCookie("key") === undefined) {
-      axios.post("/api/identify", { key: getCookie("key") }).then(response => {
-        const json = response.data
-
-        if (json.role !== "user") {
-          const root = createRoot(document.querySelector(`#logged`))
-          root.render(<LoggedUser json={json} />)
-        } else {
-          return
-        }
-      })
-    }
-  }
-
   render() {
     return (
       <div>
@@ -65,7 +42,6 @@ export class Main extends React.Component {
             <h2>your favorite audio/video downloader.</h2>
             <p>made with love by <strong>honzawashere</strong></p>
           </div>
-          <div id="logged"></div>
           <br />
           <Input />
           <p className={styles.noteText}>note: the input will accept your link only if it's from one of supported platforms. Check out <strong>about</strong> section.</p>
@@ -86,35 +62,6 @@ export class Main extends React.Component {
             </div>
           </div>
         </div>
-      </div>
-    )
-  }
-}
-
-export class LoggedUser extends React.Component {
-  constructor(props) {
-    super(props)
-    this.user = this.props.json
-
-    const roles = {
-      "premium": "Premium",
-      "friend": "Friend",
-      "owner": "Owner"
-    }
-
-    this.backgrounds = {
-      "owner": "#9300FF80",
-      "friend": "#F000F880",
-      "premium": "#FF009E80",
-    }
-
-    console.log(this.user)
-  }
-
-  render() {
-    return (
-      <div>
-        <p style={{ fontSize: "12px", fontWeight: "600", marginTop: "5px", width: "fit-content", color: this.user.role === "owner" ? this.backgrounds.owner : this.user.role === "friend" ? this.backgrounds.friend : this.backgrounds.premium, position: "relative", left: "50%", transform: "translate(-50%)" }}>welcome, <strong>{this.user.name}</strong></p>
       </div>
     )
   }
