@@ -94,3 +94,7 @@ p {
 .css-1idz92c-MuiCircularProgress-svg {
   scale: 0.8
 }
+
+.MuiPaper-root.MuiPaper-elevation.MuiPaper-rounded.MuiPaper-elevation8.MuiPopover-paper.MuiMenu-paper.MuiMenu-paper.css-3dzjca-MuiPaper-root-MuiPopover-paper-MuiMenu-paper {
+  background: #6c48c6;
+}

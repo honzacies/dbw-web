@@ -15,6 +15,7 @@ import { SoundCloudMusicDownload } from "./soundcloud/SoundCloudTrackDownload";
 import { Icon, InputBase, Paper } from "@mui/material";
 import { Search } from "@mui/icons-material";
 import axios from "axios";
+import { YouTubePremiumQualitySelector } from "./youtube_premium/YouTubePremiumQualitySelector";
 
 export class Input extends React.Component {
   constructor(props) {
@@ -46,8 +47,17 @@ export class Input extends React.Component {
 
       event.target.setAttribute("disabled", "")
 
+      function getCookie(name) {
+        if (document.cookie.includes(name)) {
+          return document.cookie.split(";").filter(cookie => cookie.includes(name))[0].split("=")[1]
+        } else {
+          return undefined
+        }
+      }
+
       let linkDetails = {
-        url: event.target.value
+        url: event.target.value,
+        userKey: getCookie("key")
       }
 
       axios.post("/api/streamData", linkDetails).then(req => {
@@ -65,13 +75,12 @@ export class Input extends React.Component {
           const platform = req.data.platform
 
           if (platform === "YouTubeVideo") {
-            if (localStorage.getItem("settings.preferQuality") === "select") {
-              const dom = createRoot(document.querySelector("#notifSection") || document.body)
-              dom.render(<YouTubeQualitySelector response={req.data} skipToDownloadUI={false} />)
-            } else {
-              const dom = createRoot(document.querySelector("#notifSection") || document.body)
-              dom.render(<YouTubeQualitySelector response={req.data} skipToDownloadUI={true} />)
-            }
+            const dom = createRoot(document.querySelector("#notifSection") || document.body)
+            dom.render(<YouTubeQualitySelector response={req.data} />)
+          }
+          if (platform === "YouTubePremiumVideo") {
+            const dom = createRoot(document.querySelector("#notifSection") || document.body)
+            dom.render(<YouTubePremiumQualitySelector response={req.data} />)
           }
           if (platform === "YouTubeMusicVideo") {
             const dom = createRoot(document.querySelector("#notifSection") || document.body)
@@ -79,7 +88,7 @@ export class Input extends React.Component {
           }
           if (platform === "YouTubePlaylist") {
             const dom = createRoot(document.querySelector("#notifSection") || document.body)
-            dom.render(<YouTubePlaylistDownload props={req.data} />)
+            dom.render(<YouTubePlaylistDownload json={req.data} />)
           }
           if (platform === "SoundCloudTrack") {
             const dom = createRoot(document.querySelector("#notifSection") || document.body)

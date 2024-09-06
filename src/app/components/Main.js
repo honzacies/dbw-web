@@ -26,18 +26,6 @@ export class Main extends React.Component {
   }
 
   componentDidMount() {
-    if (localStorage.getItem("settings.audioCropThumbnails") === null) {
-      localStorage.setItem("settings.audioCropThumbnails", false)
-    }
-
-    if (localStorage.getItem("settings.preferExtension") === null) {
-      localStorage.setItem("settings.preferExtension", "[\"mp4\", \"webm\", \"mp3\"]")
-    }
-
-    if (localStorage.getItem("settings.preferQuality") === null) {
-      localStorage.setItem("settings.preferQuality", "select")
-    }
-
     function getCookie(name) {
       if (document.cookie.includes(name)) {
         return document.cookie.split(";").filter(cookie => cookie.includes(name))[0].split("=")[1]
@@ -47,7 +35,7 @@ export class Main extends React.Component {
     }
 
     if (getCookie("key") === undefined) {
-      axios.get("/api/getUser?key=" + getCookie("key")).then(response => {
+      axios.post("/api/identify", { key: getCookie("key") }).then(response => {
         const json = response.data
 
         if (json.role !== "user") {

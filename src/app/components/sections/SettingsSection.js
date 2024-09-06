@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client"
 import styles from "../../page.module.css";
 import { AboutSection } from "./AboutSection";
 import { ChangeLogSection } from "./ChangeLogSection";
+import { Close, History, Info } from "@mui/icons-material";
 
 export class SettingsSection extends React.Component {
     constructor(props) {
@@ -12,10 +13,12 @@ export class SettingsSection extends React.Component {
     destroy() {
         document.querySelector("#notifSection").innerHTML = ""
         document.querySelector("#notifBg").classList.add(styles.hidden)
+        document.title = "download.bohnice.wtf"
     }
 
     componentDidMount() {
         document.querySelector("#notifBg")?.classList.remove(styles.hidden)
+        document.title = "settings · download.bohnice.wtf"
     }
 
     componentWillUnmount() {
@@ -28,11 +31,7 @@ export class SettingsSection extends React.Component {
                 <div className={styles.aboutSectionTop}>
                     <p>settings (beta)</p>
                     <div style={{ position: "absolute", right: "10px", bottom: "10px" }} className={styles.selectQualityCloseButton}>
-                        <svg onClick={() => this.destroy()} xmlns="http://www.w3.org/2000/svg" version="1.0" width="30px" height="30px" viewBox="0 0 512.000000 512.000000" preserveAspectRatio="xMidYMid meet">
-                            <g transform="translate(0.000000,512.000000) scale(0.100000,-0.100000)" fill="white" stroke="none">
-                                <path d="M1205 4023 c-107 -56 -153 -176 -110 -281 11 -25 193 -215 588 -609 l572 -573 -572 -572 c-395 -395 -577 -585 -588 -610 -72 -175 108 -355 283 -283 25 11 215 193 610 588 l572 572 573 -572 c394 -395 584 -577 609 -588 76 -31 184 -10 238 46 56 59 76 162 45 237 -11 25 -193 215 -588 610 l-572 572 572 573 c395 394 577 584 588 609 30 74 11 178 -44 235 -57 59 -161 80 -239 48 -25 -11 -215 -193 -609 -588 l-573 -572 -572 572 c-395 395 -585 577 -610 588 -48 19 -134 19 -173 -2z" />
-                            </g>
-                        </svg>
+                        <Close onClick={() => this.destroy()}/>
                     </div>
                 </div>
                 <div className={styles.aboutSectionContent}>
@@ -98,17 +97,19 @@ export class SettingsSection extends React.Component {
                     <div style={{ paddingBottom: "5px" }}></div>
                 </div>
                 <div className={styles.aboutSectionButtons}>
-                    <div className={styles.menuButton} onClick={() => {
+                    <div className={styles.menuButton} style={{ display: "flex", gap: "5px" }} onClick={() => {
                         const dom = createRoot(document.querySelector("#notifSection") || document.body)
                         dom.render(<AboutSection />)
                     }}>
-                        <p><strong>🔍</strong> about</p>
+                        <Info fontSize="small" />
+                        <p style={{ margin: "auto 0" }}>about</p>
                     </div>
-                    <div className={styles.menuButton} onClick={() => {
+                    <div className={styles.menuButton} style={{ display: "flex", gap: "5px" }} onClick={() => {
                         const dom = createRoot(document.querySelector("#notifSection") || document.body)
                         dom.render(<ChangeLogSection />)
                     }}>
-                        <p><strong>📰</strong> changelog</p>
+                        <History fontSize="small" />
+                        <p style={{ margin: "auto 0", fontFamily: "'__Inter_36bd41', '__Inter_Fallback_36bd41'" }}>changelog</p>
                     </div>
                 </div>
             </div >
@@ -223,7 +224,7 @@ export class CropThumbnails extends React.Component {
     }
 
     componentDidMount() {
-        if(localStorage.getItem("settings.audioCropThumbnails") === "true") {
+        if (localStorage.getItem("settings.audioCropThumbnails") === "true") {
             this.element.current.checked = true
         }
     }
@@ -254,7 +255,7 @@ export class DisableConversion extends React.Component {
     }
 
     componentDidMount() {
-        if(localStorage.getItem("settings.disableConversion") === "true") {
+        if (localStorage.getItem("settings.disableConversion") === "true") {
             this.element.current.checked = true
         }
     }

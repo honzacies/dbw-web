@@ -24,7 +24,7 @@ function formatDuration(ms) {
 export class YouTubePlaylistDownload extends React.Component {
     constructor(props) {
         super(props)
-        this.playlist = JSON.parse(props.props).playlist
+        this.playlist = props.json.response
         this.state = {
             color: "black",
             isLight: false,

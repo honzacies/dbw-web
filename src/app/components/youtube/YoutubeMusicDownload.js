@@ -2,24 +2,35 @@ import React, { createRef } from "react"
 import axios from "axios";
 import styles from "../../page.module.css";
 import { FFmpeg } from "@ffmpeg/ffmpeg";
-import { FastAverageColor } from "fast-average-color";
 import { fetchFile, toBlobURL } from "@ffmpeg/util";
 import { Buffer } from "buffer"
-import { createRoot } from "react-dom/client";
-import { DownloadError } from "../DownloadError";
+import { Close, Download, VolumeOff, VolumeUp } from "@mui/icons-material";
+import { FormControl, MenuItem, OutlinedInput, Select } from "@mui/material";
+import VideocamIcon from '@mui/icons-material/Videocam';
+import AudiotrackIcon from '@mui/icons-material/Audiotrack';
 
 export class YouTubeMusicDownload extends React.Component {
   constructor(props) {
     super(props)
-    this.video = JSON.parse(props.response).response
-    this.key = JSON.parse(props.response).key
+
+    const json = props.response
+
     this.state = {
-      selectedQuality: this.video.qualities[0],
-      color: "black",
-      isLight: false,
-      isDownloading: true,
-      currentDownloadText: "",
-      isConverting: false
+      autoDownload: false,
+      currentMedia: json.response,
+      downloadKey: json.key,
+      downloadProps: {
+        selectedQuality: json.response.qualities[0] || { label: "unknown" },
+      },
+      componentState: {
+        isDownloading: false,
+        currentStatusText: "",
+      },
+      downloadMuted: false,
+      localStorage: {
+        preferExtension: localStorage.getItem("settings.preferExtension") === null ? false : JSON.parse(localStorage.getItem("settings.preferExtension")),
+        preferQuality: localStorage.getItem("settings.preferQuality") === null ? "select" : localStorage.getItem("settings.preferQuality")
+      }
     }
 
     this.downloadProgressRef = createRef()
@@ -29,53 +40,204 @@ export class YouTubeMusicDownload extends React.Component {
     this.revealQualities = this.revealQualities.bind(this)
     this.closeWindow = this.closeWindow.bind(this)
     this.sendStreamDownloadRequest = this.sendStreamDownloadRequest.bind(this)
-
-    this.imageRef = createRef()
   }
 
-  sendStreamDownloadRequest = async () => {
-    this.setState({ isDownloading: true })
+  sendStreamDownloadRequest = async (quality) => {
+    this.setState({ componentState: { isDownloading: true, currentStatusText: "Requesting stream urls..." } })
 
-    fetch("http://localhost:3001/get-stream", {
-      method: "POST",
-      body: JSON.stringify({
-        settings: {
-          quality: this.state.selectedQuality.audioBitrate,
-          format: "mp3",
-        },
-        key: this.key
-      }),
-      headers: {
-        "Content-Type": "application/json"
-      }
-    }).then(async (fetch) => {
-      if (fetch.ok) {
-        const fetchResponse = await fetch.json()
-        this.setState({ currentDownloadText: "Getting audio stream..." })
-        axios.get("http://localhost:3001" + fetchResponse.url, {
-          responseType: "blob"
-        }).then(async (request) => {
-          this.setState({ currentDownloadText: "Downloaded audio stream..." })
-          this.convertStream(URL.createObjectURL(request.data))
-          return
-        }).catch(async (e) => {
+    if (this.state.downloadProps.selectedQuality.video) {
+      if (this.state.downloadMuted) {
+        // download ma byt mutlej
+        axios.post(`/api/getStream`, {
+          settings: {
+            quality: this.state.downloadProps.selectedQuality.video ? this.state.downloadProps.selectedQuality.label : this.state.downloadProps.selectedQuality.audioBitrate,
+            format: this.state.downloadProps.selectedQuality.video ? this.state.downloadProps.selectedQuality.container : "mp3"
+          },
+          key: this.state.downloadKey
+        }, { headers: { 'Content-Type': 'application/json' } }).then((json) => {
+          this.setState({ componentState: { isDownloading: true, currentStatusText: "Requesting video stream..." } })
+
+          axios.get(`/api${json.data.videoUrl}`, {
+            responseType: 'blob',
+            onDownloadProgress: (progressEvent) => {
+              const progressBar = this.downloadProgressRef.current
+              const downloaded = progressEvent.loaded / 1024 / 1024
+              const totalSize = progressEvent.total === 0 ? 0 : progressEvent.total / 1024 / 1024
+              const percent = (downloaded / totalSize)
+              progressBar.style.width = `${Math.min(percent * 100, 100).toFixed(2)}%`
+              this.setState({ componentState: { isDownloading: true, currentStatusText: `Downloading video stream: ${Number(progressEvent.loaded / 1024 / 1024).toString().substring(0, 5)} MB of ${Number(progressEvent.total / 1024 / 1024).toString().substring(0, 5)} MB` } })
+            }
+          }).then(async (blob) => {
+            if (blob.data.error) {
+              // chyba
+              return
+            }
+
+            progressBar.style.width = `0%`
+
+            const generateTempAttribute = (url, format) => {
+              const a = document.createElement("a")
+              a.style.display = "none"
+              a.href = url
+              a.download = "youtube-" + this.state.currentMedia.videoId + "." + format
+              document.body.appendChild(a)
+              a.click()
+
+              setTimeout(() => {
+                document.querySelector("#notifSection").innerHTML = ""
+                document.querySelector("#notifBg").classList.add(styles.hidden)
+                document.querySelector("input").removeAttribute("disabled")
+                a.remove()
+              }, 1000)
+            }
+
+            const video = URL.createObjectURL(blob.data)
+            this.setState({ componentState: { isDownloading: true, currentStatusText: "Converting video..." } })
+            const ffmpeg = new FFmpeg()
+            const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd'
+
+            ffmpeg.on("progress", ({ progress, time }) => {
+              this.setState({ componentState: { isDownloading: true, currentStatusText: "Converting video: " + Math.floor(progress * 100) + "%" } })
+
+              const progressBar = this.downloadProgressRef.current
+              progressBar.style.width = `${Math.floor(progress * 100)}%`
+            })
+
+            await ffmpeg.load({
+              coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+              wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm')
+            })
+
+            await ffmpeg.writeFile("videoBuffer." + this.state.downloadProps.selectedQuality.container, await fetchFile(video))
+            await ffmpeg.exec(['-i', 'videoBuffer.' + this.state.downloadProps.selectedQuality.container, '-metadata', 'title=' + this.state.currentMedia.title, '-metadata', 'description=' + this.state.currentMedia.author.name, '-c:v', 'copy', 'output.' + this.state.downloadProps.selectedQuality.container])
+
+            const data = (await ffmpeg.readFile("output" + '.' + this.state.downloadProps.selectedQuality.container))
+            const videoBlob = window.URL.createObjectURL(new Blob([data.buffer], { type: "video/" + this.state.downloadProps.selectedQuality.container }))
+            generateTempAttribute(videoBlob, this.state.downloadProps.selectedQuality.container)
+          }).catch((e) => {
+            if (e) {
+              return e
+            }
+          })
+        }).catch((e) => {
           if (e) {
-            const dom = createRoot(document.querySelector("#notifSection") || document.body)
-            console.log(e)
-            document.querySelector("#notifBg")?.classList.remove(styles.hidden)
-            return
+            // chyba
           }
         })
+        return
       }
-    })
+
+      // download ma video a nema byt ani muted
+      axios.post(`/api/getStream`, {
+        settings: {
+          quality: this.state.downloadProps.selectedQuality.video ? this.state.downloadProps.selectedQuality.label : this.state.downloadProps.selectedQuality.audioBitrate,
+          format: this.state.downloadProps.selectedQuality.video ? this.state.downloadProps.selectedQuality.container : "mp3"
+        },
+        key: this.state.downloadKey
+      }, { headers: { 'Content-Type': 'application/json' } }).then((json) => {
+        this.setState({ componentState: { isDownloading: true, currentStatusText: "Requesting audio stream..." } })
+
+        axios.get(`/api${json.data.url}`, {
+          responseType: 'blob',
+          onDownloadProgress: (progressEvent) => {
+            const progressBar = this.downloadProgressRef.current
+            const downloaded = progressEvent.loaded / 1024 / 1024
+            const totalSize = progressEvent.total === 0 ? 0 : progressEvent.total / 1024 / 1024
+            const percent = (downloaded / totalSize)
+            progressBar.style.width = `${Math.min(percent * 100, 100).toFixed(2)}%`
+            this.setState({ componentState: { isDownloading: true, currentStatusText: `Downloading audio stream: ${Number(progressEvent.loaded / 1024 / 1024).toString().substring(0, 5)} MB of ${Number(progressEvent.total / 1024 / 1024).toString().substring(0, 5)} MB` } })
+          }
+        }).then((audioBlob) => {
+          if (audioBlob.data.error) {
+            // chyba
+            return
+          }
+
+          const progressBar = this.downloadProgressRef.current
+          progressBar.style.width = `0%`
+          this.setState({ componentState: { isDownloading: true, currentStatusText: "Requesting video stream..." } })
+
+          const audio = URL.createObjectURL(audioBlob.data)
+          axios.get(`/api${json.data.videoUrl}`, {
+            responseType: 'blob',
+            onDownloadProgress: (progressEvent) => {
+              const progressBar = this.downloadProgressRef.current
+              const downloaded = progressEvent.loaded / 1024 / 1024
+              const totalSize = progressEvent.total === 0 ? 0 : progressEvent.total / 1024 / 1024
+              const percent = (downloaded / totalSize)
+              progressBar.style.width = `${Math.min(percent * 100, 100).toFixed(2)}%`
+              this.setState({ componentState: { isDownloading: true, currentStatusText: `Downloading video stream: ${Number(progressEvent.loaded / 1024 / 1024).toString().substring(0, 5)} MB of ${Number(progressEvent.total / 1024 / 1024).toString().substring(0, 5)} MB` } })
+            }
+          }).then((blob) => {
+            if (blob.data.error) {
+              // chyba
+              return
+            }
+
+            const video = URL.createObjectURL(blob.data)
+            this.mergeStreams(video, audio)
+          }).catch((e) => {
+            if (e) {
+              return e
+            }
+          })
+        }).catch((e) => {
+          if (e) {
+            console.log(e)
+          }
+        })
+      }).catch((e) => {
+        if (e) {
+          // chyba
+        }
+      })
+    } else {
+      axios.post(`/api/getStream`, {
+        settings: {
+          quality: this.state.downloadProps.selectedQuality.video ? this.state.downloadProps.selectedQuality.label : this.state.downloadProps.selectedQuality.audioBitrate,
+          format: this.state.downloadProps.selectedQuality.video ? this.state.downloadProps.selectedQuality.container : "mp3"
+        },
+        key: this.state.downloadKey
+      }, { headers: { 'Content-Type': 'application/json' } }).then((json) => {
+        this.setState({ componentState: { isDownloading: true, currentStatusText: "Requesting audio stream..." } })
+
+        axios.get(`/api${json.data.url}`, {
+          responseType: 'blob',
+          onDownloadProgress: (progressEvent) => {
+            const progressBar = this.downloadProgressRef.current
+            const downloaded = progressEvent.loaded / 1024 / 1024
+            const totalSize = progressEvent.total === 0 ? 0 : progressEvent.total / 1024 / 1024
+            const percent = (downloaded / totalSize)
+            progressBar.style.width = `${Math.min(percent * 100, 100).toFixed(2)}%`
+            this.setState({ componentState: { isDownloading: true, currentStatusText: `Downloading audio stream: ${Number(progressEvent.loaded / 1024 / 1024).toString().substring(0, 5)} MB of ${Number(progressEvent.total / 1024 / 1024).toString().substring(0, 5)} MB` } })
+          }
+        }).then((audioBlob) => {
+          if (audioBlob.data.error) {
+            // chyba
+            return
+          }
+
+          const audio = URL.createObjectURL(audioBlob.data)
+          this.convertStream(audio)
+        }).catch((e) => {
+          if (e) {
+            console.log(e)
+          }
+        })
+      }).catch((e) => {
+        if (e) {
+          // chyba
+        }
+      })
+    }
   }
 
-  convertStream = async (audioBlob) => {
+  mergeStreams = async (videoBlob, audioBlob) => {
     const generateTempAttribute = (url, format) => {
       const a = document.createElement("a")
       a.style.display = "none"
       a.href = url
-      a.download = "ytm-" + this.video.videoId + "." + format
+      a.download = "youtube-" + this.state.currentMedia.videoId + "." + format
       document.body.appendChild(a)
       a.click()
 
@@ -92,8 +254,49 @@ export class YouTubeMusicDownload extends React.Component {
     const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd'
 
     ffmpeg.on("progress", ({ progress, time }) => {
-      console.log(progress, time)
-      this.setState({ currentDownloadText: "Converting audio: " + Math.floor(progress * 100) + "%" })
+      this.setState({ componentState: { isDownloading: true, currentStatusText: "Merging streams together: " + Math.floor(progress * 100) + "%" } })
+
+      const progressBar = this.downloadProgressRef.current
+      progressBar.style.width = `${Math.floor(progress * 100)}%`
+    })
+
+    await ffmpeg.load({
+      coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, 'text/javascript'),
+      wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, 'application/wasm')
+    })
+
+    await ffmpeg.writeFile("videoBuffer." + this.state.downloadProps.selectedQuality.container, await fetchFile(videoBlob))
+    await ffmpeg.writeFile("audioBuffer.mp4", await fetchFile(audioBlob))
+    await ffmpeg.exec(['-i', 'videoBuffer.' + this.state.downloadProps.selectedQuality.container, '-i', 'audioBuffer.mp4', '-metadata', 'title=' + this.state.currentMedia.title, '-metadata', 'description=' + this.state.currentMedia.author.name, '-c:v', 'copy', '-c:a', this.state.downloadProps.selectedQuality.container !== "webm" ? 'aac' : 'copy', 'output.' + this.state.downloadProps.selectedQuality.container])
+
+    const data = (await ffmpeg.readFile("output" + '.' + this.state.downloadProps.selectedQuality.container))
+    const blob = window.URL.createObjectURL(new Blob([data.buffer], { type: "video/" + this.state.downloadProps.selectedQuality.container }))
+    generateTempAttribute(blob, this.state.downloadProps.selectedQuality.container)
+  }
+
+  convertStream = async (audioBlob) => {
+    const generateTempAttribute = (url, format) => {
+      const a = document.createElement("a")
+      a.style.display = "none"
+      a.href = url
+      a.download = "youtube-" + this.state.currentMedia.videoId + "." + format
+      document.body.appendChild(a)
+      a.click()
+
+      setTimeout(() => {
+        document.querySelector("#notifSection").innerHTML = ""
+        document.querySelector("#notifBg").classList.add(styles.hidden)
+        document.querySelector("input").removeAttribute("disabled")
+        a.remove()
+      }, 1000)
+    }
+
+    this.setState({ isConverting: true })
+    const ffmpeg = new FFmpeg()
+    const baseURL = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/umd'
+
+    ffmpeg.on("progress", ({ progress, time }) => {
+      this.setState({ componentState: { isDownloading: true, currentStatusText: "Converting audio: " + Math.floor(progress * 100) + "%" } })
 
       const progressBar = this.downloadProgressRef.current
       progressBar.style.width = `${Math.floor(progress * 100)}%`
@@ -110,17 +313,17 @@ export class YouTubeMusicDownload extends React.Component {
     const data = (await ffmpeg.readFile("audioOutput" + '.' + "mp3"))
 
     this.setState({ isConverting: false })
-    this.setState({ currentDownloadText: "Writing ID3 metadata..." })
+    this.setState({ componentState: { isDownloading: true, currentStatusText: "Writing track metadata..." } })
     const ID3Writer = require("browser-id3-writer")
     const writer = new ID3Writer(data.buffer)
 
     if (localStorage.getItem("settings.audioCropThumbnails") === "true") {
-      const croppedCoverRequest = await axios.get("/api/croppedYoutubeThumbnail?imageUrl=" + this.video.imageUrl, { responseType: "arraybuffer" })
-      const coverBuffer = Buffer.from(croppedCoverRequest.data, 'binary')
+      const coverRequest = await axios.post("/api/croppedThumbnail", { url: this.state.currentMedia.imageUrl }, { responseType: "arraybuffer" })
+      const coverBuffer = Buffer.from(coverRequest.data, 'binary')
 
       writer
-        .setFrame("TIT2", this.video.title)
-        .setFrame("TPE1", [this.video.author.name])
+        .setFrame("TIT2", this.state.currentMedia.title)
+        .setFrame("TPE1", [this.state.currentMedia.author.name])
         .setFrame("APIC", {
           type: 3,
           data: coverBuffer,
@@ -132,12 +335,12 @@ export class YouTubeMusicDownload extends React.Component {
       const blob = window.URL.createObjectURL(new Blob([Buffer.from(writer.arrayBuffer)], { type: "audio/" + "mp3" }))
       generateTempAttribute(blob, "mp3")
     } else {
-      const coverRequest = await axios.get("/api/convertedYoutubeThumbnail?imageUrl=" + this.video.imageUrl, { responseType: "arraybuffer" })
+      const coverRequest = await axios.post("/api/thumbnail", { url: this.state.currentMedia.imageUrl }, { responseType: "arraybuffer" })
       const coverBuffer = Buffer.from(coverRequest.data, 'binary')
 
       writer
-        .setFrame("TIT2", this.video.title)
-        .setFrame("TPE1", [this.video.author.name])
+        .setFrame("TIT2", this.state.currentMedia.title)
+        .setFrame("TPE1", [this.state.currentMedia.author.name])
         .setFrame("APIC", {
           type: 3,
           data: coverBuffer,
@@ -152,17 +355,22 @@ export class YouTubeMusicDownload extends React.Component {
   }
 
   componentDidMount() {
-    if (this.props.skipToDownloadUI === true) {
-      this.sendStreamDownloadRequest()
+    if (this.state.localStorage.preferQuality !== "select") {
+      // if the preferred extensions are only "mp3"
+      if (this.state.localStorage.preferExtension.includes("mp3") && this.state.localStorage.preferExtension.length === 1) {
+        // audio only
+        this.setState({ downloadProps: { selectedQuality: this.state.currentMedia.qualities.sort((a, b) => a.audioBitrate + b.audioBitrate).filter(quality => quality.audio).reduce((a, b) => { return a.audioBitrate > b.audioBitrate ? a : b }) } })
+      } else {
+        // send automatically download request as the user has their preferred quality selected
+        // this includes more extensions than audio, so let it pick from video rather than just audio :D
+        // if there is no quality for the person (1080p on 480p wouldn't logically work), it'll pick the highest (first possible) :) 
+        this.setState({ downloadProps: { selectedQuality: this.state.currentMedia.qualities.filter(quality => quality.label === this.state.localStorage.preferQuality).length === 0 ? this.state.currentMedia.qualities[0] : this.state.currentMedia.qualities.filter(quality => quality.label === this.state.localStorage.preferQuality)[0] } })
+        this.setState({ autoDownload: true })
+        this.sendStreamDownloadRequest()
+      }
     }
 
     document.querySelector("#notifBg")?.classList.remove(styles.hidden)
-
-    const image = this.imageRef.current
-    image.onload = () => {
-      const fac = new FastAverageColor()
-      this.setState({ color: fac.getColor(image).hex, isLight: fac.getColor(image).isLight })
-    }
   }
 
   componentWillUnmount() {
@@ -194,59 +402,77 @@ export class YouTubeMusicDownload extends React.Component {
   closeWindow() {
     document.querySelector("#notifBg")?.classList.add(styles.hidden)
     document.querySelector("input")?.removeAttribute("disabled")
+    document.querySelector("input").value = ""
+    document.querySelector("input").innerHTML = ""
+    document.querySelector("input").innerText = ""
   }
 
   render() {
     return (
-      <div className={styles.selectQuality} style={{ opacity: this.state.color !== "black" ? "100%" : "0%", transition: "opacity 0.2s ease-in-out", background: this.state.color, height: this.state.selectedQuality.label.includes("1440p") || this.state.selectedQuality.label.includes("2160p") ? !this.state.isDownloading && !this.state.isConverting ? "290px" : "" : "", transition: "background 0.2s ease-in-out" }}>
+      <div className={styles.selectQuality} style={{ color: "white" }}>
         <div className={styles.selectQualityContentDiv}>
-          {this.state.isDownloading ? "" : <div className={styles.selectQualityCloseButton}>
-            <svg onClick={() => this.closeWindow()} xmlns="http://www.w3.org/2000/svg" version="1.0" width="30px" height="30px" viewBox="0 0 512.000000 512.000000" preserveAspectRatio="xMidYMid meet">
-              <g transform="translate(0.000000,512.000000) scale(0.100000,-0.100000)" fill="white" stroke="none">
-                <path d="M1205 4023 c-107 -56 -153 -176 -110 -281 11 -25 193 -215 588 -609 l572 -573 -572 -572 c-395 -395 -577 -585 -588 -610 -72 -175 108 -355 283 -283 25 11 215 193 610 588 l572 572 573 -572 c394 -395 584 -577 609 -588 76 -31 184 -10 238 46 56 59 76 162 45 237 -11 25 -193 215 -588 610 l-572 572 572 573 c395 394 577 584 588 609 30 74 11 178 -44 235 -57 59 -161 80 -239 48 -25 -11 -215 -193 -609 -588 l-573 -572 -572 572 c-395 395 -585 577 -610 588 -48 19 -134 19 -173 -2z" />
-              </g>
-            </svg>
+          {this.state.isDownloading ? "" : <div className={styles.selectQualityCloseButton} dark={!this.state.isLight}>
+            <Close sx={{ fill: "white" }} onClick={() => this.closeWindow()} />
           </div>}
           <div className={styles.selectQualityMetadata}>
             <div className={styles.selectQualityMetadataImage}>
-              <img ref={this.imageRef} src={"/api/croppedYoutubeThumbnail?imageUrl=" + this.video.imageUrl} alt={this.video.title} draggable={false} style={{ userSelect: "none" }} />
+              <img src={this.state.currentMedia.imageUrl} alt={this.state.currentMedia.title} draggable={false} style={{ userSelect: "none", objectFit: "cover", aspectRatio: "16 / 9" }} />
             </div>
             <div className={styles.qualitySelectorMetadataContainer}>
-              <h3 style={{ color: this.state.isLight ? "black" : "white" }}>{this.video.title}</h3>
-              <div style={{ paddingBottom: "10px", paddingTop: "10px" }}>
-                <p style={{ color: this.state.isLight ? "#00000080" : "#ffffff80", margin: "auto 0" }}>{this.video.author.name}</p>
+              <h3 style={{ color: "white" }}>{this.state.currentMedia.title}</h3>
+              <div style={{ display: "flex", flexDirection: "row", gap: "8px", paddingBottom: "10px", paddingTop: "10px" }}>
+                <img src={this.state.currentMedia.author.thumbnail} draggable={false} style={{ borderRadius: "30px", userSelect: "none" }} width="30" height="30" alt=""></img>
+                <p style={{ color: "#ffffff80", margin: "auto 0" }}>{this.state.currentMedia.author.name}</p>
               </div>
-              {this.props.skipToDownloadUI ? (
-                <p style={{ color: this.state.isLight ? "black" : "white", marginBottom: "10px", fontSize: "14px" }}><strong>Quality:</strong> {!this.state.selectedQuality.video ? "🎵 " + this.state.selectedQuality.audioBitrate + "kbps" + ` (.mp3)` : this.state.selectedQuality.audio ? "🎥🚀 " + this.state.selectedQuality.label + ` (.${this.state.selectedQuality.container})` : "🎥 " + this.state.selectedQuality.label + ` (.${this.state.selectedQuality.container})`}</p>
+              <div style={{ display: "flex", flexDirection: "row", gap: "5px", paddingBottom: "10px" }}>
+                <p style={{ color: "#ffffff80", margin: "auto 0" }}>{this.state.currentMedia.viewCount.text}</p>
+                <p style={{ color: "#ffffff80", margin: "auto 0" }}>·</p>
+                <p style={{ color: "#ffffff80", margin: "auto 0" }}>{this.state.currentMedia.published.text}</p>
+              </div>
+              {this.state.componentState.autoDownload ? (
+                <p style={{ color: "white", marginBottom: "10px", fontSize: "14px" }}><strong>Quality:</strong> {!this.state.downloadProps.selectedQuality.video ? "🎵 " + this.state.downloadProps.selectedQuality.audioBitrate + "kbps" + ` (.mp3)` : this.state.downloadProps.selectedQuality.audio ? "🎥🚀 " + this.state.downloadProps.selectedQuality.label + ` (.${this.state.downloadProps.selectedQuality.container})` : "🎥 " + this.state.downloadProps.selectedQuality.label + ` (.${this.state.downloadProps.selectedQuality.container})`}</p>
               ) : ""}
             </div>
           </div>
           <div className={styles.selectQualityUnderContent}>
-            <div style={{ width: "100%" }}>
-              {this.state.isConverting ? <div className={styles.downloadBar} ref={this.downloadBarRef} style={{ background: this.state.isLight ? "#00000050" : "#ffffff50" }}>
-                <div className={styles.downloadProgress} ref={this.downloadProgressRef} style={{ background: this.state.isLight ? "#000000" : "#ffffff" }}></div>
-              </div> : ""}
-              <div className={styles.bottomText} style={{ color: this.state.isLight ? "#000000" : "#ffffff", fontFamily: `"Noto Sans Mono", sans-serif`, paddingTop: "10px" }}>
-                <p>{this.state.currentDownloadText}</p>
+            {this.state.componentState.isDownloading ? <div style={{ width: "100%" }}>
+              <div className={styles.downloadBar} ref={this.downloadBarRef} style={{ background: "#ffffff50" }}>
+                <div className={styles.downloadProgress} ref={this.downloadProgressRef} style={{ background: "#ffffff" }}></div>
               </div>
-            </div>
+              <div className={styles.bottomText} style={{ color: "#ffffff", fontFamily: `"Noto Sans Mono", sans-serif`, paddingTop: "10px" }}>
+                <p>{this.state.componentState.currentStatusText}</p>
+              </div>
+            </div> :
+              <div style={{ display: "flex", gap: "5px", position: "absolute", right: "20px", bottom: "20px" }}>
+                {this.state.downloadProps.selectedQuality.audio ? "" : <button style={{ padding: "10px" }} onClick={() => { if (this.state.downloadMuted) { this.setState({ downloadMuted: false }) } else { this.setState({ downloadMuted: true }) } }}>
+                  {this.state.downloadMuted ? <VolumeOff fontSize="small" /> : <VolumeUp fontSize="small" />}
+                </button>}
+                <button onClick={() => { this.sendStreamDownloadRequest() }}>
+                  <Download fontSize="small" />
+                  <p style={{ margin: "auto 0", fontSize: "16px" }}>download</p>
+                </button>
+              </div>}
           </div>
-          {this.video.lyrics === "N/A" ? "" : <div className={styles.selectQualityLyrics} style={{ paddingTop: "20px", paddingBottom: "20px" }}>
-            <h1 style={{ color: this.state.isLight ? "#000000" : "#ffffff" }}>Lyrics</h1>
-            {this.video.lyrics.map(lyric => {
-              return (
-                <div>
-                  {lyric === "" ? <br /> : <p style={{ color: this.state.isLight ? "#000000" : "#ffffff", fontWeight: "400", fontFamily: `"Noto Sans Mono", sans-serif` }}>{lyric}</p>}
-                </div>
-              )
-            })}
-          </div>}
+          {this.state.componentState.isDownloading ? "" : <FormControl>
+            <Select value={`${this.state.downloadProps.selectedQuality.audio ? this.state.downloadProps.selectedQuality.audioBitrate : this.state.downloadProps.selectedQuality.label}-${this.state.downloadProps.selectedQuality.container}`} input={<OutlinedInput sx={{ height: "42px", background: "#6c48c63a", color: "white", border: "1px solid #6c48c677", outline: "none !important" }} />}>
+              {this.state.currentMedia.qualities.map((quality) => (
+                <MenuItem onClick={() => this.qualityChange(quality) } style={{ background: "#6c48c63a", color: "white" }} value={`${quality.audio ? quality.audioBitrate : quality.label}-${quality.audio ? "mp3" : quality.container}`}>
+                  <div style={{ display: "flex", flexDirection: "row", gap: "10px" }}>
+                    {quality.audio ? <AudiotrackIcon /> : <VideocamIcon />}
+                    <p style={{ fontFamily: "'__Inter_36bd41', '__Inter_Fallback_36bd41'" }}>{quality.audio ? quality.audioBitrate + "kbps" : quality.label} (.{quality.container})</p>
+                  </div>
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>}
         </div>
-      </div>
+      </div >
     )
   }
 
-  qualityChange = (quality) => {
-    this.setState({ selectedQuality: quality });
+  qualityChange = (newQuality) => {
+    this.setState({ downloadProps: { selectedQuality: newQuality } });
   };
 }
+
+//{this.state.downloadProps.selectedQuality.label.includes("1440p") || this.state.downloadProps.selectedQuality.label.includes("2160p") ? !this.state.componentState.isDownloading ? <div style={{ padding: "20px", background: "#6c48c63a", border: "1px solid #6c48c677", borderRadius: "12px" }}> <p style={{ color: "#ffffff80" }}>This quality is known to be less compatible. Your player may not be able to play the video, but only the audio.</p> </div> : "" : ""}

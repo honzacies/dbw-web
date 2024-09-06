@@ -151,12 +151,12 @@
 
 .aboutSection {
   padding: 20px 10px;
-  background: rgba(0, 0, 0, 0.425);
-  border: 1px solid #1e1e1e;
+  background: #6c48c63a;
+  border: 1px solid #6c48c677;
   border-radius: 8px;
   width: 600px;
   height: 700px;
-  box-shadow: 0 0 200px 10px #101010;
+  box-shadow: 0 0 50px 20px #6c48c63a;
 }
 
 .aboutSectionTop {
@@ -189,12 +189,7 @@
 }
 
 .aboutSectionAuthorTag {
-  animation: textAnimation 2s ease-in-out infinite alternate;
-  background: linear-gradient(90deg, #00ff4c 20%, #00aef3);
-  background-size: 500% auto;
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: #6c48c6;
   font-weight: normal;
 }
 
@@ -251,9 +246,6 @@
 }
 
 .selectQualityUnderContent button {
-  position: absolute;
-  right: 20px;
-  bottom: 20px;
   font-family: '__Inter_36bd41', '__Inter_Fallback_36bd41';
   padding: 10px 20px;
   background: #6c48c63a;
@@ -264,6 +256,11 @@
   display: flex;
   flex-direction: row;
   gap: 5px;
+}
+
+.selectQualityUnderContent button:hover {
+  background: #6c48c677;
+  color: white;
 }
 
 .qualitySelector {
@@ -583,6 +580,18 @@
   width: 0px;
 }
 
+.aboutSectionContent::-webkit-scrollbar {
+  background: #6c48c60e;
+}
+
+.aboutSectionContent::-webkit-scrollbar-thumb {
+  background: #6c48c63a;
+}
+
+.aboutSectionContent::-webkit-scrollbar-button {
+  display: none;
+}
+
 .aboutSectionSVG>svg>g {
   fill: white;
 }
@@ -600,4 +609,8 @@
 
 .aboutSectionSVG:hover .dropDown {
   display: block;
+}
+
+.hideCursor {
+  cursor: none !important;
 }
